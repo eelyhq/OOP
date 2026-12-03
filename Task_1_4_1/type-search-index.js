@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html"},{"p":"org.example","l":"App"},{"p":"org.example","l":"AssessmentType"},{"p":"org.example","l":"CourseRequirement"},{"p":"org.example","l":"Grade"},{"p":"org.example","l":"GradeBook"},{"p":"org.example","l":"StudyForm"}];updateSearchResults();
