@@ -2,7 +2,7 @@ package org.example;
 
 import org.junit.jupiter.api.Test;
 
-/** Smoke tests for {@link App}. */
+/** Smoke tests for App. */
 class AppTest {
     /** Verifies that the demo entry point runs without throwing exceptions. */
     @Test
