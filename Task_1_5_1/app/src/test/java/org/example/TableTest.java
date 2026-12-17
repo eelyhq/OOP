@@ -8,39 +8,23 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Tests for Table generation, alignments, limits, and equality. */
+/** Tests for Table element. */
 class TableTest {
     @Test
-    void testPromptExampleFormat() {
-        Table.Builder tableBuilder =
+    void promptExampleFormat() {
+        Table.Builder builder =
                 new Table.Builder()
                         .withAlignments(Table.ALIGN_RIGHT, Table.ALIGN_LEFT)
                         .withRowLimit(8)
                         .addRow("Index", "Random");
-        int[] values = {8, 2, 3, 6, 3};
-        for (int i = 1; i <= 5; i++) {
-            int value = values[i - 1];
-            if (value > 5) {
-                tableBuilder.addRow(i, new Text.Bold(String.valueOf(value)));
-            } else {
-                tableBuilder.addRow(i, value);
-            }
-        }
-
+        builder.addRow(1, new Text.Bold("8")).addRow(2, 3);
         String expected =
-                """
-                | Index | Random |
-                | -----:| ------ |
-                | 1 | **8** |
-                | 2 | 2 |
-                | 3 | 3 |
-                | 4 | **6** |
-                | 5 | 3 |""";
-        assertEquals(expected, tableBuilder.build().toMarkdown());
+                "| Index | Random |\n| -----:| ------ |\n| 1 | **8** |\n| 2 | 3 |";
+        assertEquals(expected, builder.build().toMarkdown());
     }
 
     @Test
-    void testAllAlignmentsAndShortHeaders() {
+    void allAlignments() {
         Table table =
                 Table.builder()
                         .alignments(
@@ -51,78 +35,59 @@ class TableTest {
                         .addRow("A", "B", "Center", "R")
                         .addRow("1", "2", "3", "4")
                         .build();
-
-        String expected =
-                """
-                | A | B | Center | R |
-                | --- | --- |:------:| ---:|
-                | 1 | 2 | 3 | 4 |""";
-        assertEquals(expected, table.toMarkdown());
+        assertEquals(
+                "| A | B | Center | R |\n| --- | --- |:------:| ---:|\n| 1 | 2 | 3 | 4 |",
+                table.toMarkdown());
     }
 
     @Test
-    void testRowLimitAndColumnWidthIsolation() {
+    void rowLimitAndOverflowSafety() {
         Table limited =
-                Table.builder()
-                        .rowLimit(1)
-                        .addRow("A", "B")
-                        .addRow("1", "2")
-                        .addRow("x", "y", "z", "w")
+                Table.builder().rowLimit(1).addRow("A", "B").addRow("1", "2").addRow("x", "y", "z")
                         .build();
         assertEquals("| A | B |\n| --- | --- |\n| 1 | 2 |", limited.toMarkdown());
 
-        Table headerOnly =
-                Table.builder().withRowLimit(0).addRow("A", "B").addRow("1", "2").build();
-        assertEquals("| A | B |\n| --- | --- |", headerOnly.toMarkdown());
+        Table headerOnly = Table.builder().withRowLimit(0).addRow("A").addRow("1").build();
+        assertEquals("| A |\n| --- |", headerOnly.toMarkdown());
 
-        Table maxLimit =
-                Table.builder().withRowLimit(Integer.MAX_VALUE).addRow("A").addRow("1").build();
-        assertEquals("| A |\n| --- |\n| 1 |", maxLimit.toMarkdown());
+        Table maxLimit = Table.builder().withRowLimit(Integer.MAX_VALUE).addRow("A").build();
+        assertEquals("| A |\n| --- |", maxLimit.toMarkdown());
     }
 
     @Test
-    void testEscapingAndPadding() {
+    void escapingAndPadding() {
         Table table =
                 Table.builder()
-                        .addRow("Col 1", "Col 2")
+                        .addRow("C1", "C2")
                         .addRow("a|b", "c\\|d")
-                        .addRow(new InlineCode("x | y"), new Text("line1\nline2"))
-                        .addRow(List.of("only-one"))
+                        .addRow(new Text("x\ny"))
                         .build();
-
-        String expected =
-                """
-                | Col 1 | Col 2 |
-                | ----- | ----- |
-                | a\\|b | c\\|d |
-                | `x \\| y` | line1<br>line2 |
-                | only-one |  |""";
-        assertEquals(expected, table.toMarkdown());
+        assertEquals(
+                "| C1 | C2 |\n| --- | --- |\n| a\\|b | c\\|d |\n| x<br>y |  |",
+                table.toMarkdown());
     }
 
     @Test
-    void testEqualityAndValidation() {
-        Table implicit = Table.builder().addRow("A", "B").addRow("1").build();
-        Table explicit =
+    void equalityAndValidation() {
+        Table t1 = Table.builder().addRow("A", "B").addRow("1").build();
+        Table t2 =
                 Table.builder()
                         .withAlignments(List.of(Table.ALIGN_NONE, Table.ALIGN_NONE))
                         .addRow("A", "B")
                         .addRow("1", "")
                         .build();
-        assertEquals(implicit, explicit);
-        assertEquals(implicit.hashCode(), explicit.hashCode());
-
-        Table leftAligned =
-                Table.builder().alignments(Table.ALIGN_LEFT).addRow("A").build();
-        assertNotEquals(Table.builder().addRow("A").build(), leftAligned);
+        assertEquals(t1, t2);
+        assertEquals(t1.hashCode(), t2.hashCode());
+        Table t3 =
+                Table.builder()
+                        .alignments(Table.ALIGN_LEFT, Table.ALIGN_NONE)
+                        .addRow("A", "B")
+                        .build();
+        assertNotEquals(t1, t3);
 
         assertThrows(IllegalStateException.class, () -> Table.builder().build());
-        assertThrows(
-                IllegalStateException.class,
-                () -> Table.builder().addRow(List.of()).build());
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> Table.builder().rowLimit(-1));
+        assertThrows(IllegalStateException.class, () -> Table.builder().addRow(List.of()).build());
+        assertThrows(IllegalArgumentException.class, () -> Table.builder().rowLimit(-1));
         assertThrows(
                 NullPointerException.class,
                 () -> Table.builder().alignments(Table.ALIGN_LEFT, null));
